@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Dev Notes — Chukwudi Nwafor</title>
+    <link>https://chukwudi.design/blog/</link>
+    <description>Backend-leaning notes on PHP, Laravel, databases, and shipping full-stack products.</description>
+    
+    <item>
+      <title>Three Levers for Faster MySQL: Caching, Indexing, Load Balancing</title>
+      <link>https://chukwudi.design/blog/posts/three-levers-for-faster-mysql-caching-indexing-load-balancing/</link>
+      <guid>https://chukwudi.design/blog/posts/three-levers-for-faster-mysql-caching-indexing-load-balancing/</guid>
+      <pubDate>Mon, 26 Oct 2026 00:00:00 +0000</pubDate>
+      <description>A practical breakdown of the three tools I reach for first when a high-traffic endpoint starts slowing down — with the order I apply them in and why.</description>
+    </item>
+    <item>
+      <title>Laravel Sanctum vs. Passport: Picking an API Auth Strategy</title>
+      <link>https://chukwudi.design/blog/posts/laravel-sanctum-vs-passport-picking-an-api-auth-strategy/</link>
+      <guid>https://chukwudi.design/blog/posts/laravel-sanctum-vs-passport-picking-an-api-auth-strategy/</guid>
+      <pubDate>Tue, 20 Oct 2026 00:00:00 +0000</pubDate>
+      <description>A quick field guide to choosing between Sanctum and Passport when you&#x27;re building the auth layer for a new Laravel API — and the questions that actually decide it.</description>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laravel Sanctum vs. Passport: Picking an API Auth Strategy — Dev Notes</title>
+  <meta name="description" content="A quick field guide to choosing between Sanctum and Passport when you&#x27;re building the auth layer for a new Laravel API — and the questions that actually decide it.">
+  <link rel="canonical" href="https://chukwudi.design/blog/posts/laravel-sanctum-vs-passport-picking-an-api-auth-strategy/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Laravel Sanctum vs. Passport: Picking an API Auth Strategy — Dev Notes">
+  <meta property="og:description" content="A quick field guide to choosing between Sanctum and Passport when you&#x27;re building the auth layer for a new Laravel API — and the questions that actually decide it.">
+  <meta property="og:url" content="https://chukwudi.design/blog/posts/laravel-sanctum-vs-passport-picking-an-api-auth-strategy/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../../assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/blog.css">
+</head>
+<body>
+
+  <nav class="blog-nav">
+    <div class="blog-nav-inner">
+      <a class="blog-brand" href="../../../index.html"><span class="dot"></span>Chukwudi Nwafor</a>
+      <div class="blog-nav-links">
+        <a href="../../../index.html">Home</a>
+        <a href="../../index.html">Blog</a>
+        <a class="cta" href="../../../index.html#experience">Work with me</a>
+      </div>
+    </div>
+  </nav>
+
+
+  <article class="wrap post-article">
+    <a class="post-nav-back" href="../../index.html">&larr; All posts</a>
+    <div class="post-meta"><span>October 20, 2026</span><span>&middot;</span><span>2 min read</span><span class="post-tag">Laravel</span><span class="post-tag">Backend</span><span class="post-tag">APIs</span></div>
+    <h1>Laravel Sanctum vs. Passport: Picking an API Auth Strategy</h1>
+    <div class="post-body">
+      <p>Every new Laravel API project hits the same fork in the road early on: <strong>Sanctum or Passport?</strong> The official docs explain what each one does, but not always which one fits your actual situation. Here&rsquo;s the short version.</p>
+<h2>Use Sanctum when&hellip;</h2>
+<ul>
+<li>You control both the API and the client (a Vue/React SPA, a mobile app you also built, or server-to-server tokens for internal services).</li>
+<li>You want simple, revocable API tokens without implementing a full OAuth2 server.</li>
+<li>You need SPA session authentication (cookie-based, CSRF-protected) alongside token auth for mobile/third-party access.</li>
+</ul>
+<p>Setup is close to zero-config:</p>
+<pre><code class="language-php">// routes/api.php
+Route::middleware('auth:sanctum')-&gt;get('/user', function (Request $request) {
+    return $request-&gt;user();
+});
+</code></pre>
+<pre><code class="language-php">// Issuing a token
+$token = $user-&gt;createToken('mobile-app')-&gt;plainTextToken;
+</code></pre>
+<p>For most internal tools, admin dashboards, and client-owned mobile apps, this is the right default — it&rsquo;s what I reach for unless there&rsquo;s a specific reason not to.</p>
+<h2>Use Passport when&hellip;</h2>
+<ul>
+<li><strong>Third parties</strong> need to access your API on behalf of a user, and you need a real OAuth2 flow (authorization codes, scopes, token refresh) — think &ldquo;Login with [Your Platform]&rdquo; for external integrators.</li>
+<li>You need fine-grained <strong>scopes</strong> per client application, not just per user.</li>
+<li>You&rsquo;re exposing a public API that other companies will build against, not just your own front end.</li>
+</ul>
+<pre><code class="language-php">Route::get('/user', function () {
+    //
+})-&gt;middleware('auth:api');
+</code></pre>
+<p>Passport brings the full OAuth2 server (<code>league/oauth2-server</code> under the hood), which means more moving parts: client credentials, token refresh flows, scope management. It&rsquo;s the right tool when you genuinely need it, and overkill when you don&rsquo;t.</p>
+<h2>The question that decides it</h2>
+<p>Ask: <em>&ldquo;Will a third party I don&rsquo;t control ever need to request access to a user&rsquo;s data through my API?&rdquo;</em></p>
+<ul>
+<li><strong>No</strong> → Sanctum. Simpler, faster to ship, easy to reason about.</li>
+<li><strong>Yes</strong> → Passport. You need real OAuth2 semantics, not a lighter substitute.</li>
+</ul>
+<p>For the invoicing/billing API I built most recently, the answer was no — a single client application I controlled — so Sanctum was the right call, paired with role-based middleware to separate client and admin access on top of it.</p>
+    </div>
+  </article>
+
+
+  <footer class="blog-footer">
+    <div class="wrap">
+      Written by <a href="../../../index.html">Chukwudi Nwafor</a> &middot;
+      <a href="../../../index.html">chukwudi.design</a> &middot;
+      <a href="../../feed.xml">RSS</a>
+    </div>
+  </footer>
+
+</body>
+</html>

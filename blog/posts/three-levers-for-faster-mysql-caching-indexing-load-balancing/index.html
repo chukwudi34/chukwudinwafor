@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three Levers for Faster MySQL: Caching, Indexing, Load Balancing — Dev Notes</title>
+  <meta name="description" content="A practical breakdown of the three tools I reach for first when a high-traffic endpoint starts slowing down — with the order I apply them in and why.">
+  <link rel="canonical" href="https://chukwudi.design/blog/posts/three-levers-for-faster-mysql-caching-indexing-load-balancing/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Three Levers for Faster MySQL: Caching, Indexing, Load Balancing — Dev Notes">
+  <meta property="og:description" content="A practical breakdown of the three tools I reach for first when a high-traffic endpoint starts slowing down — with the order I apply them in and why.">
+  <meta property="og:url" content="https://chukwudi.design/blog/posts/three-levers-for-faster-mysql-caching-indexing-load-balancing/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../../assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/blog.css">
+</head>
+<body>
+
+  <nav class="blog-nav">
+    <div class="blog-nav-inner">
+      <a class="blog-brand" href="../../../index.html"><span class="dot"></span>Chukwudi Nwafor</a>
+      <div class="blog-nav-links">
+        <a href="../../../index.html">Home</a>
+        <a href="../../index.html">Blog</a>
+        <a class="cta" href="../../../index.html#experience">Work with me</a>
+      </div>
+    </div>
+  </nav>
+
+
+  <article class="wrap post-article">
+    <a class="post-nav-back" href="../../index.html">&larr; All posts</a>
+    <div class="post-meta"><span>October 26, 2026</span><span>&middot;</span><span>2 min read</span><span class="post-tag">Backend</span><span class="post-tag">MySQL</span><span class="post-tag">Performance</span></div>
+    <h1>Three Levers for Faster MySQL: Caching, Indexing, Load Balancing</h1>
+    <div class="post-body">
+      <p>When a high-traffic endpoint starts feeling slow, it&rsquo;s tempting to reach for the biggest hammer available — a cache layer, a read replica, a bigger server. In practice, most of the win comes from applying three levers <strong>in order</strong>, and only moving to the next one once the previous one is maxed out.</p>
+<h2>1. Indexing first</h2>
+<p>Before anything else, check whether the slow query is even using an index.</p>
+<pre><code class="language-sql">EXPLAIN SELECT * FROM payments
+WHERE student_id = 4821 AND status = 'pending';
+</code></pre>
+<p>If <code>EXPLAIN</code> shows a full table scan (<code>type: ALL</code>), that&rsquo;s almost always the first fix:</p>
+<pre><code class="language-sql">CREATE INDEX idx_payments_student_status
+ON payments (student_id, status);
+</code></pre>
+<p>A composite index ordered to match your actual <code>WHERE</code> clause usually turns a multi-second query into a sub-millisecond one — no code changes, no infrastructure, just a schema change. This is the cheapest win available and it&rsquo;s where I start every time.</p>
+<h2>2. Caching second</h2>
+<p>Once a query is properly indexed but still gets hit thousands of times a minute for data that doesn&rsquo;t change often (dashboard counts, enrolment totals, pricing tables), caching is the next lever — not the first one. Caching a badly indexed query just hides the problem until the cache misses line up with peak traffic.</p>
+<p>A simple pattern that covers most cases:</p>
+<pre><code class="language-php">$summary = Cache::remember(&quot;school.$schoolId.summary&quot;, now()-&gt;addMinutes(10), function () use ($schoolId) {
+    return DB::table('enrolments')
+        -&gt;where('school_id', $schoolId)
+        -&gt;selectRaw('count(*) as total, sum(fees_paid) as collected')
+        -&gt;first();
+});
+</code></pre>
+<p>Keep the TTL short enough that stale data isn&rsquo;t a real problem, and invalidate explicitly on writes where it matters (e.g. right after a payment is recorded) rather than relying on TTL alone.</p>
+<h2>3. Load balancing last</h2>
+<p>Load balancing — read replicas, multiple app servers behind a balancer — is for when you&rsquo;ve indexed correctly, cached what&rsquo;s cacheable, and the remaining load is simply more than one machine can handle. It solves a capacity problem, not a query problem. Reaching for it first just means paying for more servers to run the same slow, uncached queries faster.</p>
+<h2>The order matters</h2>
+<p>In roughly every performance incident I&rsquo;ve worked through, the fix was indexing, then caching, and only rarely did it require touching infrastructure at all. Checking in that order first saves both time and money before you reach for a bigger server.</p>
+    </div>
+  </article>
+
+
+  <footer class="blog-footer">
+    <div class="wrap">
+      Written by <a href="../../../index.html">Chukwudi Nwafor</a> &middot;
+      <a href="../../../index.html">chukwudi.design</a> &middot;
+      <a href="../../feed.xml">RSS</a>
+    </div>
+  </footer>
+
+</body>
+</html>
